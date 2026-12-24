@@ -1,0 +1,27 @@
+import axios from 'axios'
+import router from './router'
+
+export const api = axios.create({ baseURL: '/api' })
+
+// На эти запросы 401 — обычный ответ, а не «сессия закончилась»
+const NO_REDIRECT = ['/auth/login', '/auth/register', '/auth/me', '/auth/logout']
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error.config?.url ?? ''
+    if (error.response?.status === 401 && !NO_REDIRECT.includes(url)) {
+      router.push({ path: '/login', query: { reason: 'session' } })
+    }
+    return Promise.reject(error)
+  },
+)
+
+export function errorMessage(e: unknown): string {
+  if (axios.isAxiosError(e)) {
+    const message = (e.response?.data as { message?: string } | undefined)?.message
+    if (message) return message
+    if (!e.response) return 'Сервер недоступен'
+  }
+  return 'Что-то пошло не так'
+}
