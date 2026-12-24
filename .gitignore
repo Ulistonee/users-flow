@@ -6,3 +6,5 @@ node_modules/
 dist/
 server/wwwroot/
 .env
+.neon
+.env.local
