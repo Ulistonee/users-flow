@@ -1,6 +1,15 @@
-@Server_HostAddress = http://localhost:5116
+@Server_HostAddress = https://localhost:7080
 
-GET {{Server_HostAddress}}/weatherforecast/
-Accept: application/json
+### Вход
+POST {{Server_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "test@test.com", "password": "1" }
+
+### Кто я
+GET {{Server_HostAddress}}/api/auth/me
+
+### Список пользователей
+GET {{Server_HostAddress}}/api/users
 
 ###
