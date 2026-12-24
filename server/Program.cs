@@ -28,4 +28,5 @@ app.UseAuthentication();
 app.UseMiddleware<ActiveUserMiddleware>();
 app.UseAuthorization();
 app.MapAuth();
+app.MapUsers();
 app.Run();
