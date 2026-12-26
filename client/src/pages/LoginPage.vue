@@ -17,6 +17,7 @@ const loading = ref(false)
 const notice = computed(() => {
   if (route.query.registered) return 'Регистрация прошла успешно. Проверьте почту, чтобы подтвердить e-mail.'
   if (route.query.confirmed) return 'E-mail подтверждён. Можно войти.'
+  if (route.query.confirmError) return 'Ссылка подтверждения недействительна.'
   if (route.query.reason === 'session') return 'Сессия завершена. Войдите снова.'
   return ''
 })

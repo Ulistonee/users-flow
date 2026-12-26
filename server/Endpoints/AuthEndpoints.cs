@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Server.Data;
+using Server.Email;
 
 namespace Server.Endpoints;
 
@@ -17,7 +19,7 @@ public static class AuthEndpoints
     {
         var g = app.MapGroup("/api/auth");
 
-        g.MapPost("/register", async (RegisterRequest req, AppDbContext db, IPasswordHasher<User> hasher) =>
+        g.MapPost("/register", async (RegisterRequest req, AppDbContext db, IPasswordHasher<User> hasher, EmailQueue emails, HttpContext http) =>
         {
             if (string.IsNullOrWhiteSpace(req.Name) || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrEmpty(req.Password))
                 return Results.BadRequest(new { message = "Заполните все поля" });
@@ -42,7 +44,29 @@ public static class AuthEndpoints
                 return Results.Conflict(new { message = "Этот e-mail уже зарегистрирован" });
             }
 
+            var link = $"{http.Request.Scheme}://{http.Request.Host}/api/auth/confirm?token={user.ConfirmationToken}";
+            emails.Enqueue(new EmailMessage(
+                user.Email,
+                user.Name,
+                "Подтвердите e-mail",
+                $"""
+                <p>Здравствуйте, {WebUtility.HtmlEncode(user.Name)}!</p>
+                <p>Чтобы подтвердить e-mail, перейдите по ссылке:</p>
+                <p><a href="{link}">{link}</a></p>
+                """));
+
             return Results.Ok(new { message = "Регистрация прошла успешно. Проверьте почту." });
+        });
+
+        g.MapGet("/confirm", async (string? token, AppDbContext db) =>
+        {
+            if (!Guid.TryParse(token, out var tokenGuid))
+                return Results.Redirect("/login?confirmError=1");
+
+            var count = await db.Users
+                .Where(u => u.ConfirmationToken == tokenGuid)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.IsEmailConfirmed, true));
+            return Results.Redirect(count > 0 ? "/login?confirmed=1" : "/login?confirmError=1");
         });
 
         g.MapPost("/login", async (LoginRequest req, AppDbContext db, IPasswordHasher<User> hasher, HttpContext http) =>

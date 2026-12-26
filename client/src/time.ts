@@ -9,7 +9,6 @@ const steps: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ]
 
-// «5 минут назад», «вчера», «только что»
 export function timeAgo(iso: string): string {
   const seconds = (new Date(iso).getTime() - Date.now()) / 1000
   for (const [unit, size] of steps) {
@@ -18,7 +17,6 @@ export function timeAgo(iso: string): string {
   return 'только что'
 }
 
-// Точная дата и время для подсказки
 export function exactTime(iso: string): string {
   return new Date(iso).toLocaleString('ru')
 }

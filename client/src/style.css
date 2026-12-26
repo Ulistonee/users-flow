@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* Тултипы floating-vue появляются и исчезают без анимации */
+.v-popper__popper,
+.v-popper__popper > .v-popper__wrapper {
+  transition: none !important;
+}

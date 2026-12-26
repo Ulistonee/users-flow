@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api, errorMessage } from '../api'
 import AppHeader from '../components/AppHeader.vue'
 import BaseButton from '../components/BaseButton.vue'
+import IconButton from '../components/IconButton.vue'
 import { exactTime, timeAgo } from '../time'
 
 type Status = 'Active' | 'Unverified' | 'Blocked'
@@ -12,6 +13,7 @@ type UserRow = { id: string; name: string; email: string; status: Status; lastLo
 const users = ref<UserRow[]>([])
 const selected = ref<string[]>([])
 const busy = ref(false)
+const loaded = ref(false)
 const message = ref('')
 const error = ref('')
 
@@ -29,10 +31,11 @@ async function load() {
   try {
     const { data } = await api.get<UserRow[]>('/users')
     users.value = data
-    // убираем из выбора тех, кого больше нет
     selected.value = selected.value.filter((id) => data.some((u) => u.id === id))
   } catch (e) {
     error.value = errorMessage(e)
+  } finally {
+    loaded.value = true
   }
 }
 
@@ -54,7 +57,6 @@ async function run(action: 'block' | 'unblock' | 'delete' | 'delete-unverified')
   } finally {
     busy.value = false
   }
-  // если заблокировал или удалил себя, здесь придёт 401 и interceptor уведёт на /login
   await load()
 }
 
@@ -70,36 +72,15 @@ onMounted(load)
         <Lock class="size-4" />
         Block
       </BaseButton>
-      <BaseButton
-        variant="secondary"
-        icon
-        title="Разблокировать"
-        aria-label="Разблокировать"
-        :disabled="nothingSelected || busy"
-        @click="run('unblock')"
-      >
+      <IconButton label="Разблокировать" :disabled="nothingSelected || busy" @click="run('unblock')">
         <LockOpen class="size-4" />
-      </BaseButton>
-      <BaseButton
-        variant="danger"
-        icon
-        title="Удалить"
-        aria-label="Удалить"
-        :disabled="nothingSelected || busy"
-        @click="run('delete')"
-      >
+      </IconButton>
+      <IconButton label="Удалить" variant="danger" :disabled="nothingSelected || busy" @click="run('delete')">
         <Trash2 class="size-4" />
-      </BaseButton>
-      <BaseButton
-        variant="danger"
-        icon
-        title="Удалить неподтверждённых"
-        aria-label="Удалить неподтверждённых"
-        :disabled="busy"
-        @click="run('delete-unverified')"
-      >
+      </IconButton>
+      <IconButton label="Удалить неподтверждённых" variant="danger" :disabled="busy" @click="run('delete-unverified')">
         <UserX class="size-4" />
-      </BaseButton>
+      </IconButton>
     </div>
 
     <p v-if="message" class="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{{ message }}</p>
@@ -112,7 +93,7 @@ onMounted(load)
             <th class="w-10 px-4 py-3">
               <input
                 type="checkbox"
-                class="size-4 cursor-pointer"
+                class="size-4 cursor-pointer accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                 aria-label="Выбрать всех"
                 :checked="allSelected"
                 :indeterminate="someSelected"
@@ -132,7 +113,7 @@ onMounted(load)
               <input
                 v-model="selected"
                 type="checkbox"
-                class="size-4 cursor-pointer"
+                class="size-4 cursor-pointer accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                 :value="u.id"
                 :aria-label="`Выбрать ${u.name}`"
               />
@@ -145,12 +126,12 @@ onMounted(load)
               </span>
             </td>
             <td class="whitespace-nowrap px-4 py-3 text-gray-700">
-              <span v-if="u.lastLoginAt" :title="exactTime(u.lastLoginAt)">{{ timeAgo(u.lastLoginAt) }}</span>
+              <span v-if="u.lastLoginAt" v-tooltip="exactTime(u.lastLoginAt)" class="cursor-default border-b border-dotted border-gray-400">{{ timeAgo(u.lastLoginAt) }}</span>
               <span v-else class="text-gray-400">—</span>
             </td>
           </tr>
           <tr v-if="users.length === 0">
-            <td colspan="5" class="px-4 py-6 text-gray-500">Пользователей нет</td>
+            <td colspan="5" class="px-4 py-6 text-gray-500">{{ loaded ? 'Пользователей нет' : 'Загрузка…' }}</td>
           </tr>
         </tbody>
       </table>
