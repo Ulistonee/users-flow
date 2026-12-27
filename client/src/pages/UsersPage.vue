@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, LockOpen, Trash2, UserX } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Lock, LockOpen, Trash2, UserX } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { api, errorMessage } from '../api'
 import AppHeader from '../components/AppHeader.vue'
@@ -20,6 +20,21 @@ const error = ref('')
 const allSelected = computed(() => users.value.length > 0 && selected.value.length === users.value.length)
 const someSelected = computed(() => selected.value.length > 0 && !allSelected.value)
 const nothingSelected = computed(() => selected.value.length === 0)
+
+const sortDir = ref<'desc' | 'asc'>('desc')
+
+const sortedUsers = computed(() => {
+  const sign = sortDir.value === 'desc' ? -1 : 1
+  return [...users.value].sort((a, b) => {
+    if (!a.lastLoginAt) return b.lastLoginAt ? 1 : 0
+    if (!b.lastLoginAt) return -1
+    return sign * (Date.parse(a.lastLoginAt) - Date.parse(b.lastLoginAt))
+  })
+})
+
+function toggleSort() {
+  sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc'
+}
 
 const statusClass: Record<Status, string> = {
   Active: 'bg-green-50 text-green-800',
@@ -104,11 +119,21 @@ onMounted(load)
             <th class="px-4 py-3 font-medium">Имя</th>
             <th class="px-4 py-3 font-medium">E-mail</th>
             <th class="px-4 py-3 font-medium">Статус</th>
-            <th class="px-4 py-3 font-medium">Последний вход</th>
+            <th class="px-4 py-3 font-medium" :aria-sort="sortDir === 'desc' ? 'descending' : 'ascending'">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                @click="toggleSort"
+              >
+                Последний вход
+                <ArrowDown v-if="sortDir === 'desc'" class="size-4" />
+                <ArrowUp v-else class="size-4" />
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="u in users" :key="u.id" class="border-b border-gray-100 last:border-0">
+          <tr v-for="u in sortedUsers" :key="u.id" class="border-b border-gray-100 last:border-0">
             <td class="px-4 py-3">
               <input
                 v-model="selected"

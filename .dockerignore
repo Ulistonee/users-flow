@@ -1,0 +1,11 @@
+**/node_modules
+**/bin
+**/obj
+**/dist
+server/wwwroot
+.git
+.idea
+.neon
+.env
+.env.local
+**/*.http
